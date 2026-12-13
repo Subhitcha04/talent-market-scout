@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talent Market Scout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3F6F7; --surface:#FFFFFF; --ink:#14212A; --muted:#5B6B76; --faint:#8A98A2; --line:#D9E1E5; --line-strong:#B9C6CD;
+  --petrol:#0E5A73; --petrol-ink:#0A4459; --petrol-soft:#DCEBF0; --moss:#2E7D52; --moss-soft:#E0F0E7;
+  --amber:#B26A00; --amber-soft:#F8EBD3; --slate:#4A6475; --slate-soft:#E4EBEF; --rose:#A93B2B; --rose-soft:#F6E1DC;
+  --font:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:6px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--petrol);outline-offset:2px;border-radius:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:304px minmax(0,1fr);min-height:100vh}
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:28px;padding:26px 24px;border-right:1px solid var(--line);background:var(--surface);overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+.brand svg{flex:none}
+.stage{padding:34px clamp(20px,5vw,64px) 80px;max-width:1040px;width:100%}
+
+/* ---------- timeline ---------- */
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.step{display:grid;grid-template-columns:18px 1fr;column-gap:12px;padding-bottom:16px;position:relative}
+.step:not(:last-child)::before{content:"";position:absolute;left:8px;top:20px;bottom:0;width:2px;background:var(--line)}
+.step.done:not(:last-child)::before{background:var(--petrol)}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);margin-top:2px;display:grid;place-items:center}
+.step.done .dot{background:var(--petrol);border-color:var(--petrol)}
+.step.done .dot::after{content:"";width:6px;height:3px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.step.skipped .dot{border-style:dashed}
+.step.active .dot{border-color:var(--petrol);box-shadow:0 0 0 4px var(--petrol-soft)}
+.step.active .dot::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--petrol);animation:pulse 1.2s ease-in-out infinite}
+.step.wait .dot{border-color:var(--amber);box-shadow:0 0 0 4px var(--amber-soft)}
+.step.fail .dot{border-color:var(--rose);background:var(--rose)}
+.step .label{font-weight:600;font-size:14px;line-height:1.3}
+.step.pending .label{color:var(--faint);font-weight:500}
+.step .detail{color:var(--muted);font-size:13px;line-height:1.4;margin-top:2px}
+@keyframes pulse{50%{transform:scale(.45);opacity:.5}}
+
+/* ---------- call ledger (the signature element) ---------- */
+.ledger{margin-top:auto}
+.ledger h2{font-size:13px;font-weight:600;margin:0 0 4px}
+.ledger p{margin:0 0 10px;color:var(--muted);font-size:12.5px;line-height:1.4}
+.cells{display:grid;grid-template-columns:repeat(25,1fr);gap:2px}
+.cells.big{gap:3px}
+.cell{aspect-ratio:1/2.1;border-radius:1.5px;background:var(--slate-soft);border:1px solid transparent}
+.cells.big .cell{aspect-ratio:1/1.7}
+.cell.used{background:var(--ink)}
+.cell.run{background:var(--petrol)}
+.cell.quote{background:repeating-linear-gradient(135deg,var(--petrol) 0 2px,var(--petrol-soft) 2px 4px);border-color:var(--petrol)}
+.cell.maybe{background:repeating-linear-gradient(135deg,var(--line-strong) 0 2px,var(--petrol-soft) 2px 4px);border-color:var(--line-strong)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:12px;border-radius:1.5px;margin-right:5px;vertical-align:-2px}
+
+/* ---------- composer ---------- */
+.composer{display:flex;gap:10px;align-items:stretch}
+.composer .field{flex:1;display:flex;align-items:center;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:0 14px;transition:border-color .15s,box-shadow .15s}
+.composer .field:focus-within{border-color:var(--petrol);box-shadow:0 0 0 3px var(--petrol-soft)}
+.composer input{flex:1;border:0;outline:0;background:transparent;padding:15px 0;font-size:17px;min-width:0}
+.composer input::placeholder{color:var(--faint)}
+.btn{appearance:none;border:1px solid var(--petrol);background:var(--petrol);color:#fff;font-weight:600;border-radius:var(--r);padding:0 22px;min-height:48px;cursor:pointer;transition:background .15s,transform .05s;white-space:nowrap}
+.btn:hover{background:var(--petrol-ink)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{background:var(--slate-soft);border-color:var(--line);color:var(--faint);cursor:not-allowed}
+.btn.quiet{background:transparent;color:var(--ink);border-color:var(--line-strong)}
+.btn.quiet:hover{background:var(--slate-soft)}
+.btn.small{min-height:36px;padding:0 14px;font-size:14px}
+.examples{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;align-items:center;color:var(--muted);font-size:13.5px}
+.chip{border:1px solid var(--line-strong);background:var(--surface);border-radius:99px;padding:5px 12px;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--petrol);color:var(--petrol)}
+
+/* ---------- intro ---------- */
+.intro{margin-top:56px;max-width:640px}
+.intro h1{font-size:clamp(30px,4.2vw,44px);line-height:1.08;letter-spacing:-.025em;margin:0 0 18px;font-weight:700}
+.intro p{color:var(--muted);font-size:17px;margin:0 0 26px}
+.promises{display:grid;gap:0;border-top:1px solid var(--line)}
+.promises div{display:grid;grid-template-columns:132px 1fr;gap:18px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.promises b{font-weight:600}
+.promises span{color:var(--muted)}
+
+/* ---------- panels (questions, approval) ---------- */
+.panel{margin-top:30px;background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:26px 28px;max-width:760px}
+.panel.attn{border-left:4px solid var(--amber)}
+.panel h2{margin:0 0 6px;font-size:21px;letter-spacing:-.01em;line-height:1.25}
+.panel .sub{color:var(--muted);margin:0 0 22px;font-size:14.5px}
+.q{margin:0 0 24px;padding:0;border:0}
+.q legend{font-weight:600;font-size:16px;margin-bottom:10px;padding:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.opt span{display:block;border:1px solid var(--line-strong);border-radius:var(--r);padding:8px 15px;cursor:pointer;background:var(--surface);transition:all .12s}
+.opt input:hover+span{border-color:var(--petrol)}
+.opt input:checked+span{background:var(--petrol);border-color:var(--petrol);color:#fff;font-weight:600}
+.opt input:focus-visible+span{outline:2px solid var(--petrol);outline-offset:2px}
+.other{margin-top:10px;display:flex;gap:10px;align-items:center;color:var(--muted);font-size:13.5px}
+.other input{border:1px solid var(--line-strong);border-radius:var(--r);padding:7px 11px;min-width:220px;background:var(--surface);color:var(--ink)}
+.actions{display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.hint{color:var(--muted);font-size:13px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 0 20px;border:1px solid var(--line);border-radius:var(--r)}
+.facts div{padding:12px 16px}
+.facts div+div{border-left:1px solid var(--line)}
+.facts b{display:block;font-size:22px;letter-spacing:-.01em;line-height:1.2}
+.facts span{color:var(--muted);font-size:13px}
+
+/* ---------- activity ---------- */
+.activity{margin-top:34px;max-width:680px}
+.activity h2{font-size:15px;margin:0 0 10px}
+.activity ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.activity li{padding:10px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:150px 1fr;gap:14px;font-size:14px}
+.activity li b{font-weight:600}.activity li span{color:var(--muted)}
+
+/* ---------- brief ---------- */
+.brief{margin-top:34px}
+.brief header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;flex-wrap:wrap;border-bottom:1px solid var(--ink);padding-bottom:18px}
+.brief h1{font-size:clamp(28px,3.6vw,40px);letter-spacing:-.025em;line-height:1.1;margin:0}
+.meta{color:var(--muted);font-size:13.5px;margin-top:8px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.lede{font-size:clamp(18px,2vw,21px);line-height:1.5;letter-spacing:-.005em;max-width:46em;margin:26px 0 8px}
+.figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:26px 0 8px}
+.fig{padding:16px 18px 16px 0}
+.fig+.fig{padding-left:18px;border-left:1px solid var(--line)}
+.fig .v{font-size:27px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.fig .l{color:var(--muted);font-size:13px;margin-top:3px}
+.fig .c{margin-top:8px}
+section.blk{margin-top:42px}
+section.blk>h2{font-size:19px;letter-spacing:-.01em;margin:0 0 4px}
+section.blk>.why{color:var(--muted);margin:0 0 18px;font-size:14px;max-width:44em}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:600;line-height:1.6;white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.High,.pill.Favourable{background:var(--moss-soft);color:var(--moss)}
+.pill.Medium,.pill.Competitive{background:var(--slate-soft);color:var(--slate)}
+.pill.Low,.pill.Hard{background:var(--amber-soft);color:var(--amber)}
+.pill.outlook{font-size:14px;padding:3px 13px}
+svg text{font-family:var(--font)}
+.strip{width:100%;height:auto;display:block;max-width:760px}
+.nopay{max-width:46em;border-left:3px solid var(--amber);padding:4px 0 4px 14px;color:var(--muted)}
+.bars{display:grid;gap:11px;max-width:760px}
+.bar{display:grid;grid-template-columns:minmax(110px,170px) 1fr 118px;gap:14px;align-items:center;font-size:14px}
+.bar .name{font-weight:500}
+.track{position:relative;height:14px;background:var(--slate-soft);border-radius:2px}
+.track .fill{position:absolute;inset:0 auto 0 0;background:var(--petrol);border-radius:2px}
+.track .ci{position:absolute;top:50%;height:2px;background:var(--ink);transform:translateY(-1px)}
+.track .ci::before,.track .ci::after{content:"";position:absolute;top:-4px;width:2px;height:10px;background:var(--ink)}
+.track .ci::before{left:0}.track .ci::after{right:0}
+.bar .num{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.bar .num b{color:var(--ink);font-weight:600}
+.keynote{color:var(--muted);font-size:13px;margin-top:12px;max-width:46em}
+ul.plain{list-style:none;margin:0;padding:0;max-width:760px}
+ul.plain>li{display:grid;grid-template-columns:1fr auto;gap:18px;padding:13px 0;border-bottom:1px solid var(--line);align-items:start}
+ul.plain>li:first-child{border-top:1px solid var(--line)}
+ul.plain .n{color:var(--muted);font-size:12.5px;display:block;margin-top:2px;text-align:right}
+.rec{max-width:760px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);padding:22px 24px}
+.rec h3{margin:0 0 14px;font-size:20px;letter-spacing:-.01em}
+.rec dl{display:grid;grid-template-columns:120px 1fr;gap:10px 16px;margin:0}
+.rec dt{color:var(--muted);font-size:13.5px}.rec dd{margin:0}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{background:var(--petrol-soft);color:var(--petrol-ink);border-radius:4px;padding:2px 9px;font-size:13px;font-weight:500}
+.notes{max-width:760px;margin:0;padding:0;list-style:none}
+.notes li{padding:9px 0 9px 20px;border-bottom:1px solid var(--line);position:relative;font-size:14.5px}
+.notes li::before{content:"";position:absolute;left:2px;top:17px;width:7px;height:7px;border-radius:50%;background:var(--amber)}
+details.run{max-width:760px;border-top:1px solid var(--line);margin-top:42px}
+details.run summary{cursor:pointer;padding:14px 0;font-weight:600;list-style:none}
+details.run summary::-webkit-details-marker{display:none}
+details.run summary::after{content:"Show";float:right;color:var(--petrol);font-weight:500;font-size:13.5px}
+details.run[open] summary::after{content:"Hide"}
+.rn h4{margin:18px 0 6px;font-size:13.5px;color:var(--muted);font-weight:600}
+.rn ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink)}
+.rn li{margin:3px 0;overflow-wrap:anywhere}
+
+/* ---------- notices ---------- */
+.notice{margin-top:30px;max-width:680px;border:1px solid var(--line-strong);border-left:4px solid var(--rose);background:var(--surface);border-radius:8px;padding:20px 24px}
+.notice.calm{border-left-color:var(--slate)}
+.notice h2{margin:0 0 6px;font-size:19px}.notice p{margin:0 0 14px;color:var(--muted)}
+
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:18px 20px;gap:18px}
+  .steps{display:grid;grid-template-columns:repeat(2,1fr);column-gap:14px}
+  .step:not(:last-child)::before{display:none}.step{padding-bottom:10px}
+  .figures{grid-template-columns:repeat(2,1fr)}
+  .fig:nth-child(3){padding-left:0;border-left:0}.fig:nth-child(n+3){border-top:1px solid var(--line)}
+  .promises div,.activity li{grid-template-columns:1fr;gap:2px}
+  .bar{grid-template-columns:1fr;gap:4px}.bar .num{text-align:left}
+  .facts{grid-template-columns:1fr}.facts div+div{border-left:0;border-top:1px solid var(--line)}
+  .composer{flex-direction:column}
+  .rec dl{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.rail,.composer,.examples,.tools,details.run summary::after{display:none}.shell{display:block}.stage{padding:0}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" aria-label="Progress">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="5" fill="#14212A"/><path d="M7 18V9m6 9V6m6 12v-6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="19" cy="9" r="1.9" fill="#5FC1DC"/></svg>
+      Talent Market Scout
+    </div>
+    <ol class="steps" id="steps"></ol>
+    <div class="ledger" id="ledger" aria-live="polite"></div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <form class="composer" id="composer" autocomplete="off">
+      <label class="field"><span class="sr">Role and location</span>
+        <input id="q" type="text" maxlength="300" placeholder="Role and place, for example Data Analyst, Bangalore" required>
+      </label>
+      <button class="btn" id="go" type="submit">Scout the market</button>
+    </form>
+    <div class="examples" id="examples"><span>Try</span></div>
+    <div id="view"></div>
+  </main>
+</div>
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STAGES = [
+  ["understand","Understand the request"],["clarify","Clarify what is unclear"],["plan","Plan the search"],
+  ["approve","Approve live calls"],["search","Search live postings"],["clean","Clean and de-duplicate"],
+  ["analyse","Analyse pay and skills"],["brief","Write the brief"]];
+const EXAMPLES = ["Data Analyst, Bangalore","Engineer, Texas","Nurse, Houston","Backend Developer, London"];
+
+const S = { id:null, es:null, stages:{}, budget:{used:0,total:25,this_run:0}, quote:null, snap:null, log:[] };
+
+/* ---------- formatting ---------- */
+function money(cur, v){
+  if(v==null) return "n/a";
+  if(cur==="INR") return "INR " + (v/1e5).toFixed(1) + " lakh";
+  return cur + " " + Math.round(v).toLocaleString("en-US");
+}
+const pct = x => Math.round(x*100) + "%";
+const pill = (label, cls) => `<span class="pill ${esc(cls||label)}"><i></i>${esc(label)}</span>`;
+const outlookCls = l => l === "Hard to fill" ? "Hard" : l;
+
+/* ---------- rail ---------- */
+function renderSteps(){
+  $("#steps").innerHTML = STAGES.map(([id,label]) => {
+    const st = S.stages[id] || {status:"pending"};
+    return `<li class="step ${st.status}"><span class="dot"></span><div><div class="label">${esc(label)}</div>` +
+           (st.detail ? `<div class="detail">${esc(st.detail)}</div>` : "") + `</div></li>`;
+  }).join("");
+}
+function setStage(id, status, detail){
+  S.stages[id] = {status, detail: detail ?? (S.stages[id]||{}).detail};
+  renderSteps();
+}
+function renderLedger(){
+  const b = S.budget, total = b.total || 25;
+  const quote = S.quote ? [S.quote.live_min, S.quote.live_max] : null;
+  let html = "";
+  for(let i=0;i<total;i++){
+    let cls = "";
+    if(i < b.used - b.this_run) cls = "used";
+    else if(i < b.used) cls = "run";
+    else if(quote && i < b.used + quote[0]) cls = "quote";
+    else if(quote && i < b.used + quote[1]) cls = "maybe";
+    html += `<span class="cell ${cls}"></span>`;
+  }
+  const left = Math.max(0, total - b.used);
+  $("#ledger").innerHTML = `<h2>Adzuna call budget</h2><p>${b.used} of ${total} live calls used, ${left} left. Cached pages cost nothing.</p>
+    <div class="cells" role="img" aria-label="${b.used} of ${total} calls used">${html}</div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>Spent</span>${quote?`<span><i style="background:repeating-linear-gradient(135deg,var(--petrol) 0 2px,var(--petrol-soft) 2px 4px);border:1px solid var(--petrol)"></i>This plan</span>`:""}</div>`;
+}
+async function refreshBudget(){
+  try{ const b = await (await fetch("/api/budget")).json(); S.budget = {...S.budget, used:b.used, total:b.total}; renderLedger(); }catch(e){}
+}
+
+/* ---------- views ---------- */
+const view = html => { $("#view").innerHTML = html; };
+function intro(){
+  view(`<section class="intro"><h1>Know the hiring market before you write the job ad.</h1>
+    <p>Enter a role and a place. Scout reads live postings and returns a short brief on demand, pay, skills and how hard the role is to fill.</p>
+    <div class="promises">
+      <div><b>Real postings</b><span>Every figure is computed from job ads fetched for your search, then cleaned of duplicates and unrelated roles.</span></div>
+      <div><b>No invented numbers</b><span>The language model writes the wording. It never types a figure; a validator rejects any draft that does.</span></div>
+      <div><b>Honest confidence</b><span>Each insight shows how many postings stand behind it, and says plainly when the data is thin.</span></div>
+      <div><b>You approve the cost</b><span>Live searches use a small API allowance. Scout shows the exact cost and asks before it spends any.</span></div>
+    </div></section>`);
+}
+function activity(){
+  if(!S.log.length) return "";
+  return `<section class="activity" aria-label="Activity"><h2>What Scout has done</h2><ul>` +
+    S.log.map(l => `<li><b>${esc(l.title)}</b><span>${esc(l.detail)}</span></li>`).join("") + `</ul></section>`;
+}
+const TITLES = {intake:"Understood the request",assess_request:"Checked the request",ask_user:"Received your answers",
+  plan_search:"Planned the search",approve_plan:"Approval",fetch:"Searched postings",clean:"Cleaned the results",
+  broaden:"Widened the search",analyze:"Analysed the postings",brief:"Wrote the brief"};
+
+function questions(it){
+  const qs = it.questions || [];
+  view(`<form class="panel attn" id="qform"><h2>${qs.length>1?"Two quick questions":"One quick question"} before searching</h2>
+    <p class="sub">Your request could mean more than one thing. Answering now avoids a wasted search.</p>` +
+    qs.map(q => {
+      const id = "q_" + q.id;
+      const opts = (q.options||[]).map((o,i) => `<label class="opt"><input type="radio" name="${id}" value="${esc(o)}" ${o===q.default?"checked":""}><span>${esc(o)}</span></label>`).join("");
+      return `<fieldset class="q"><legend>${esc(q.text)}</legend><div class="opts">${opts}</div>
+        <div class="other"><label for="${id}_t">Something else</label><input id="${id}_t" data-q="${esc(q.id)}" type="text" placeholder="Type your own answer"></div></fieldset>`;
+    }).join("") +
+    `<div class="actions"><button class="btn" type="submit">Continue</button><span class="hint">Skipping a question uses a sensible default and notes it in the brief.</span></div></form>` + activity());
+  $("#qform").addEventListener("submit", async e => {
+    e.preventDefault();
+    const answers = {};
+    qs.forEach(q => {
+      const typed = ($(`#q_${q.id}_t`).value || "").trim();
+      const sel = $(`input[name="q_${q.id}"]:checked`);
+      answers[q.id] = typed || (sel ? sel.value : "");
+    });
+    $("#qform button").disabled = true;
+    await resume({answers});
+  });
+  $("#live").textContent = "Scout needs an answer before it continues.";
+}
+
+function approval(it){
+  const q = it.quote, p = it.plan, b = it.budget;
+  S.quote = {live_min:q.live_min, live_max:q.live_max};
+  S.budget = {...S.budget, used:b.used, total:b.total};
+  renderLedger();
+  const left = b.total - b.used;
+  const range = q.live_min === q.live_max ? `${q.live_max}` : `${q.live_min} to ${q.live_max}`;
+  view(`<section class="panel attn" aria-labelledby="ah"><h2 id="ah">Spend up to ${q.live_max} live call${q.live_max===1?"":"s"} on this search?</h2>
+    <p class="sub">Scout will look for <b>${esc(p.title_variants.join(", "))}</b> in <b>${esc(p.where ? p.where[0].toUpperCase()+p.where.slice(1) : "the whole country")}</b>, posted in the last ${p.max_days_old} days.</p>
+    <div class="facts"><div><b>${range}</b><span>live calls needed</span></div><div><b>${q.cached_pages}</b><span>pages already cached, free</span></div><div><b>${left - q.live_max}</b><span>calls left afterwards</span></div></div>
+    <div class="cells big" aria-hidden="true">${[...Array(b.total)].map((_,i)=>`<span class="cell ${i<b.used?"used":i<b.used+q.live_min?"quote":i<b.used+q.live_max?"maybe":""}"></span>`).join("")}</div>
+    <div class="legend" style="margin-bottom:20px"><span><i style="background:var(--ink)"></i>Already spent</span><span><i style="background:repeating-linear-gradient(135deg,var(--petrol) 0 2px,var(--petrol-soft) 2px 4px);border:1px solid var(--petrol)"></i>Certain to be used</span><span><i style="background:repeating-linear-gradient(135deg,var(--line-strong) 0 2px,var(--petrol-soft) 2px 4px);border:1px solid var(--line-strong)"></i>Used only if the market has more pages</span></div>
+    <div class="actions"><button class="btn" id="ok" type="button">Approve and search</button><button class="btn quiet" id="no" type="button">Cancel, spend nothing</button></div></section>` + activity());
+  $("#ok").onclick = async () => { $("#ok").disabled = $("#no").disabled = true; await resume({approved:true}); };
+  $("#no").onclick = async () => { $("#ok").disabled = $("#no").disabled = true; await resume({approved:false}); };
+  $("#ok").focus();
+  $("#live").textContent = "Approval needed before any live call is spent.";
+}
+
+function working(){
+  view(`<section class="activity"><h2>Working on it</h2><p class="hint">This usually takes under a minute.</p></section>` + activity());
+}
+
+function failure(title, text, calm){
+  view(`<section class="notice ${calm?"calm":""}"><h2>${esc(title)}</h2><p>${esc(text)}</p><button class="btn small" id="again">Start a new search</button></section>` + activity());
+  $("#again").onclick = reset;
+}
+
+/* ---------- brief ---------- */
+function salaryStrip(s){
+  const sal = s.salary;
+  if(sal.median == null) return `<p class="nopay">${esc(sal.note)}</p>`;
+  const lo = Math.min(sal.median_ci[0], sal.p25), hi = Math.max(sal.median_ci[1], sal.p75), pad = (hi - lo) * .12 || 1;
+  const a = lo - pad, b = hi + pad, W = 720, X = v => 24 + (v - a) / (b - a) * (W - 48);
+  const ticks = [a + (b-a)*.08, a + (b-a)*.36, a + (b-a)*.64, a + (b-a)*.92];
+  const f = v => money(sal.currency, v);
+  return `<svg class="strip" viewBox="0 0 ${W} 122" role="img" aria-label="Salary range: median ${esc(f(sal.median))}, middle half ${esc(f(sal.p25))} to ${esc(f(sal.p75))}">
+    <line x1="24" x2="${W-24}" y1="92" y2="92" stroke="#D9E1E5"/>
+    ${ticks.map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="88" y2="96" stroke="#B9C6CD"/><text x="${X(t)}" y="112" font-size="11.5" fill="#5B6B76" text-anchor="middle">${esc(f(t).replace(sal.currency+" ",""))}</text>`).join("")}
+    <line x1="${X(sal.median_ci[0])}" x2="${X(sal.median_ci[1])}" y1="56" y2="56" stroke="#14212A" stroke-width="2"/>
+    <line x1="${X(sal.median_ci[0])}" x2="${X(sal.median_ci[0])}" y1="48" y2="64" stroke="#14212A" stroke-width="2"/>
+    <line x1="${X(sal.median_ci[1])}" x2="${X(sal.median_ci[1])}" y1="48" y2="64" stroke="#14212A" stroke-width="2"/>
+    <rect x="${X(sal.p25)}" y="42" width="${X(sal.p75)-X(sal.p25)}" height="28" rx="2" fill="#0E5A73"/>
+    <line x1="${X(sal.median)}" x2="${X(sal.median)}" y1="36" y2="76" stroke="#fff" stroke-width="3"/>
+    <text x="${X(sal.median)}" y="26" font-size="13" font-weight="700" fill="#14212A" text-anchor="middle">Median ${esc(f(sal.median))}</text></svg>
+    <p class="keynote">Thick bar: middle half of disclosed salaries. Thin line: 95% range for the median. Based on ${sal.n_disclosed} postings.</p>`;
+}
+function skillBars(s){
+  if(!s.skills.length) return `<p class="nopay">Ad descriptions were too short to identify skills reliably.</p>`;
+  const max = Math.max(...s.skills.map(k => k.ci_high), .01);
+  return `<div class="bars">` + s.skills.map(k => `<div class="bar"><span class="name">${esc(k.name)}</span>
+    <div class="track" role="img" aria-label="${esc(k.name)}: ${pct(k.share)} of postings"><span class="fill" style="width:${k.share/max*100}%"></span><span class="ci" style="left:${k.ci_low/max*100}%;width:${(k.ci_high-k.ci_low)/max*100}%"></span></div>
+    <span class="num"><b>${pct(k.share)}</b> · ${k.count} of ${s.n_postings}</span></div>`).join("") + `</div>
+    <p class="keynote">Bars show the share of analysed postings that mention the skill; the black line is the 95% range. Counts are lower bounds because Adzuna shortens ad text.</p>`;
+}
+function brief(snap){
+  const b = snap.brief, s = snap.stats, n = b.run_notes, rec = b.recommendations[0], sal = s.salary;
+  const where = (s.where || "").replace(/\b\w/g, c => c.toUpperCase());
+  const ol = b.hiring_outlook;
+  view(`<article class="brief">
+    <header><div><h1>${esc(s.role)} in ${esc(where)}</h1>
+      <div class="meta">Last ${s.window_days} days · ${s.n_postings} postings analysed · wording by ${n.writer === "template" ? "the built-in template" : "the language model, checked by the validator"} · ${n.live_calls_used} live call${n.live_calls_used===1?"":"s"} used</div></div>
+      <div class="tools"><a class="btn quiet small" style="display:inline-grid;place-items:center;text-decoration:none" href="/api/runs/${esc(snap.id)}/brief.md" download>Download Markdown</a>
+      <button class="btn quiet small" id="dl-json" type="button">Download JSON</button><button class="btn small" id="new" type="button">New search</button></div></header>
+    <p class="lede">${esc(b.summary)}</p>
+    <div class="figures">
+      <div class="fig"><div class="v">${s.n_postings}</div><div class="l">relevant postings${s.market_count?` of ${s.market_count} Adzuna matches`:""}</div><div class="c">${pill(s.volume_confidence + " confidence", s.volume_confidence)}</div></div>
+      <div class="fig"><div class="v">${pct(sal.disclosure_share)}</div><div class="l">state a salary (${sal.n_disclosed} of ${sal.n_total})</div></div>
+      <div class="fig"><div class="v">${sal.median!=null?esc(money(sal.currency, sal.median)):"No figure"}</div><div class="l">median advertised pay</div><div class="c">${pill(sal.confidence + " confidence", sal.confidence)}</div></div>
+      <div class="fig"><div class="v" style="font-size:22px;padding-top:4px">${esc(ol.label)}</div><div class="l">hiring outlook</div><div class="c">${pill(ol.label, outlookCls(ol.label))}</div></div>
+    </div>
+    <section class="blk"><h2>Hiring outlook</h2><p class="why">${esc(ol.reason)}</p></section>
+    <section class="blk"><h2>What the advertised pay looks like</h2><p class="why">${esc(sal.note)}</p>${salaryStrip(s)}</section>
+    <section class="blk"><h2>Skills that appear most</h2><p class="why">Soft skills found in nearly every ad, and skills seen in a single ad, are left out.</p>${skillBars(s)}</section>
+    <section class="blk"><h2>Insights</h2><ul class="plain">${b.insights.map(i => `<li><span>${esc(i.text)}</span><span>${pill(i.confidence, i.confidence)}<span class="n">based on ${i.n_postings} posting${i.n_postings===1?"":"s"}</span></span></li>`).join("")}</ul></section>
+    <section class="blk"><h2>Recommended job posting</h2><div class="rec"><h3>${esc(rec.title)}</h3><dl>
+      <dt>Pay to advertise</dt><dd>${esc(rec.salary_band)}</dd>
+      <dt>Skills to ask for</dt><dd><div class="tags">${rec.top_skills.map(t=>`<span class="tag">${esc(t)}</span>`).join("")||"Not enough data"}</div></dd>
+      <dt>Why</dt><dd>${esc(rec.rationale)}</dd></dl></div></section>
+    ${s.caveats.length?`<section class="blk"><h2>What to keep in mind</h2><ul class="notes">${s.caveats.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></section>`:""}
+    <details class="run"><summary>How this brief was made</summary><div class="rn">
+      <h4>Your request</h4><ul><li>${esc(n.request)}</li></ul>
+      ${n.questions_asked.length?`<h4>Questions asked</h4><ul>${n.questions_asked.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+      ${n.assumptions.length?`<h4>Assumptions made</h4><ul>${n.assumptions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+      ${n.broadening.length?`<h4>Search widened</h4><ul>${n.broadening.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+      <h4>Data quality</h4><ul>${n.data_quality.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+      ${n.warnings.length?`<h4>Warnings</h4><ul>${n.warnings.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+      <h4>Searches</h4><ul>${n.searches.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></details>
+  </article>`);
+  $("#new").onclick = reset;
+  $("#dl-json").onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(snap.brief, null, 2)], {type:"application/json"}));
+    const a = Object.assign(document.createElement("a"), {href:url, download:`brief-${snap.id}.json`}); a.click(); URL.revokeObjectURL(url);
+  };
+  $("#live").textContent = "The brief is ready.";
+  window.scrollTo({top:0});
+}
+
+/* ---------- run lifecycle ---------- */
+function reset(){
+  if(S.es) S.es.close();
+  Object.assign(S, {id:null, es:null, stages:{}, quote:null, snap:null, log:[]});
+  S.budget.this_run = 0;
+  history.replaceState(null, "", location.pathname);
+  $("#q").value = ""; $("#go").disabled = false; $("#q").focus();
+  renderSteps(); renderLedger(); intro(); refreshBudget();
+}
+async function start(text){
+  $("#go").disabled = true;
+  Object.assign(S, {stages:{}, quote:null, snap:null, log:[]});
+  const r = await fetch("/api/runs", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({request:text})});
+  if(!r.ok){ $("#go").disabled = false; failure("That request could not be started", r.status === 422 ? "Enter a role and a place, for example Data Analyst, Bangalore." : "The server did not accept the request. Try again.", true); return; }
+  S.id = (await r.json()).id;
+  history.replaceState(null, "", "#run=" + S.id);
+  setStage("understand", "active"); working(); listen(-1);
+}
+async function resume(payload){
+  S.quote = null; renderLedger();
+  const r = await fetch(`/api/runs/${S.id}/resume`, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+  if(!r.ok){ failure("Could not continue", "This run is no longer waiting for an answer. Start a new search.", true); return; }
+  working(); listen(S.lastEvent ?? -1);
+}
+function listen(after){
+  if(S.es) S.es.close();
+  const es = S.es = new EventSource(`/api/runs/${S.id}/events?after=${after}`);
+  es.addEventListener("step", ev => { S.lastEvent = +ev.lastEventId; onStep(JSON.parse(ev.data)); });
+  es.addEventListener("interrupt", ev => { S.lastEvent = +ev.lastEventId; onInterrupt(JSON.parse(ev.data)); });
+  es.addEventListener("snapshot", ev => { S.lastEvent = +ev.lastEventId; S.snap = JSON.parse(ev.data); });
+  es.addEventListener("error", ev => { if(ev.data){ S.lastEvent = +ev.lastEventId; failure("Something went wrong", JSON.parse(ev.data).message, false); } });
+  es.addEventListener("end", () => { es.close(); finish(); });
+  es.onerror = () => { if(es.readyState === EventSource.CLOSED) finish(); };
+}
+const ORDER = STAGES.map(s => s[0]);
+function onStep(d){
+  S.log.push({title: TITLES[d.node] || d.node, detail: d.detail});
+  const i = ORDER.indexOf(d.stage);
+  ORDER.slice(0, i).forEach(id => { if(!S.stages[id] || S.stages[id].status === "pending" || S.stages[id].status === "active") setStage(id, id === "approve" ? "skipped" : "done", id === "approve" ? "No live calls needed" : undefined); });
+  if(d.node === "assess_request" && d.detail.startsWith("The request is clear")) { setStage("clarify", "done", "Nothing to ask"); }
+  else if(d.node === "approve_plan" && !/cancel/i.test(d.detail)) { setStage("approve", "done", "Approved"); }
+  else setStage(d.stage, "done", d.detail);
+  const next = ORDER[Math.min(i + 1, ORDER.length - 1)];
+  if(d.node !== "brief" && (!S.stages[next] || S.stages[next].status === "pending")) setStage(next, "active");
+  if(!$("#qform") && !$("#ok")) working();
+}
+function onInterrupt(it){
+  if(it.kind === "approve_plan"){ setStage("clarify", S.stages.clarify?.status === "done" ? "done" : "done"); setStage("plan", "done"); setStage("approve", "wait", "Waiting for your decision"); approval(it); }
+  else { setStage("clarify", "wait", "Waiting for your answer"); questions(it); }
+}
+async function finish(){
+  try{
+    const snap = await (await fetch(`/api/runs/${S.id}`)).json();
+    S.snap = snap; S.budget = snap.budget; S.quote = null;
+    if(snap.status === "waiting") { $("#go").disabled = false; renderLedger(); return; }
+    $("#go").disabled = false;
+    STAGES.forEach(([id]) => { if(S.stages[id]?.status === "active") setStage(id, "pending"); });
+    if(snap.brief){ snap.done_stages.concat(["clarify","approve"]).forEach(id => { if(!S.stages[id] || S.stages[id].status === "pending") setStage(id, id === "approve" ? "skipped" : "done"); }); renderLedger(); brief(snap); }
+    else if(snap.fatal){
+      const cancelled = /cancel/i.test(snap.fatal);
+      if(cancelled) setStage("approve", "skipped", "Cancelled by you");
+      renderLedger();
+      failure(cancelled ? "Search cancelled" : "Scout could not finish this search", snap.fatal + (cancelled ? " No live calls were spent." : ""), cancelled);
+    }
+    else renderLedger();
+  }catch(e){ failure("Lost connection", "Reload this page to pick the run up where it stopped.", true); }
+}
+async function restore(id){
+  const r = await fetch(`/api/runs/${id}`);
+  if(!r.ok){ intro(); return; }
+  const snap = await r.json(); S.id = id; S.snap = snap; S.budget = snap.budget;
+  $("#q").value = snap.raw_request || "";
+  snap.done_stages.forEach(s => setStage(s, "done"));
+  if(snap.status === "waiting"){ snap.done_stages.includes("plan") ? onInterrupt(snap.interrupt) : onInterrupt(snap.interrupt); renderLedger(); }
+  else if(snap.status === "running"){ setStage("understand","active"); working(); listen(-1); }
+  else { snap.done_stages.concat(["clarify"]).forEach(s => setStage(s, "done")); await finish(); }
+}
+
+/* ---------- boot ---------- */
+$("#examples").insertAdjacentHTML("beforeend", EXAMPLES.map(e => `<button class="chip" type="button">${esc(e)}</button>`).join(""));
+$("#examples").addEventListener("click", e => { if(e.target.classList.contains("chip")){ $("#q").value = e.target.textContent; $("#q").focus(); } });
+$("#composer").addEventListener("submit", e => { e.preventDefault(); const t = $("#q").value.trim(); if(t.length >= 2) start(t); });
+renderSteps(); renderLedger(); refreshBudget();
+const m = location.hash.match(/run=([a-f0-9]+)/);
+m ? restore(m[1]) : intro();
+</script>
+</body>
+</html>
