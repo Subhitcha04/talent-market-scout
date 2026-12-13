@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.sqlite
+*.sqlite-*
+.cache/
+.pytest_cache/
+# Assessment document must NOT be committed (per the assessment rules)
+*Assessment*.pdf
+*assessment*.pdf
+scratch/
