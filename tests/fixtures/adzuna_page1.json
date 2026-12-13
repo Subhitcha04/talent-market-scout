@@ -1,0 +1,15 @@
+{"count": 1240, "results": [
+ {"id": "1001", "title": "Senior <strong>Data</strong> Analyst", "company": {"display_name": "Acme Analytics"},
+  "location": {"display_name": "Bengaluru, Karnataka", "area": ["India", "Karnataka", "Bengaluru"]},
+  "created": "2026-12-10T08:00:00Z", "description": "SQL, Power BI and <strong>Python</strong> required...",
+  "salary_min": 1200000, "salary_max": 1800000, "salary_is_predicted": "0", "contract_time": "full_time",
+  "category": {"label": "IT Jobs", "tag": "it-jobs"}, "redirect_url": "https://www.adzuna.in/land/ad/1001"},
+ {"id": "1002", "title": "Data Analyst", "company": {"display_name": "Beta Corp"},
+  "location": {"display_name": "Bengaluru", "area": ["India", "Karnataka", "Bengaluru"]},
+  "created": "2026-12-11T08:00:00Z", "description": "Excel and SQL",
+  "salary_min": 700000, "salary_max": 700000, "salary_is_predicted": "1",
+  "category": {"label": "IT Jobs"}, "redirect_url": "https://www.adzuna.in/land/ad/1002"},
+ {"id": "1003", "title": "Data Entry Operator", "location": {"display_name": "Bengaluru"},
+  "created": "2026-12-09T08:00:00Z", "description": "typing", "redirect_url": "https://www.adzuna.in/land/ad/1003"},
+ {"title": "malformed record with no id"}
+]}
