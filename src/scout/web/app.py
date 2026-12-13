@@ -51,7 +51,8 @@ def summarize(node: str, upd: dict | None) -> dict:
         p = u["plan"]
         detail = f"Searching {', '.join(p.title_variants)} in {p.where.title()} over {p.max_days_old} days."
     elif node == "approve_plan":
-        detail = "Calls approved." if not u.get("fatal") else u["fatal"]
+        detail = (u["fatal"] if u.get("fatal") else "Calls approved." if u.get("assumptions")
+                  else "No live calls needed: everything was cached.")
     elif node == "fetch":
         lines = [x for x in u.get("fetch_log", []) if " p" in x and "Quote" not in x]
         live = sum(1 for x in lines if "LIVE" in x)
