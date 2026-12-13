@@ -83,7 +83,7 @@ samples/       clear_data_analyst_bangalore/  ambiguous_engineer_texas/
 ## Known limitations
 - Statistics describe the **downloaded sample** (default 150 ads, Adzuna's relevance order), not a random sample of the market.
 - Pay is thin: typically 5-10% of postings disclose it, so salary results are usually Low confidence.
-- `plan_search` is deterministic (no LLM planner); wider title wording comes only from the broaden ladder.
+- The planner model only chooses exclusion words and title wording (clamped by code); locations, windows and the call budget stay rule-bound. Wider wording comes from the broaden ladder.
 - One country per run; Adzuna does not cover every market (unsupported places stop with a clear message).
 - The CLI uses an in-memory checkpointer; the web app uses SQLite, so a paused run survives a server restart.
 - `title_only` search is implemented but unverified against the live API and unused.
